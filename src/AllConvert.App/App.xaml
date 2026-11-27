@@ -1,0 +1,39 @@
+<Application x:Class="AllConvert.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:AllConvert.App.Converters"
+             xmlns:svc="clr-namespace:AllConvert.App.Services"
+             DispatcherUnhandledException="App_OnDispatcherUnhandledException">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/LightTheme.xaml" />
+                <ResourceDictionary Source="Themes/Icons.xaml" />
+                <ResourceDictionary Source="Themes/AppTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:StateToBrushConverter x:Key="StateToBrush" />
+            <conv:StateToSoftBgConverter x:Key="StateToSoftBg" />
+            <conv:OutputTypeToBadgeBrushConverter x:Key="OutputTypeToBadgeBrush" />
+            <conv:BoolToVisibilityExConverter x:Key="BoolToVis" />
+            <conv:BoolToVisibilityExConverter x:Key="InverseBoolToVis" Invert="True" />
+            <conv:NullOrEmptyToVisibilityConverter x:Key="NullOrEmptyToVis" />
+            <conv:JobActionVisibilityConverter x:Key="DoneVis" Mode="Done" />
+            <conv:JobActionVisibilityConverter x:Key="CancelVis" Mode="Cancel" />
+            <conv:JobActionVisibilityConverter x:Key="RetryVis" Mode="Retry" />
+            <conv:LocalizedOptionMultiConverter x:Key="LocOptionConv" />
+
+            <!-- Shared live-updating localized template for enum/option ComboBoxes -->
+            <DataTemplate x:Key="LocalizedOptionTemplate">
+                <TextBlock>
+                    <TextBlock.Text>
+                        <MultiBinding Converter="{StaticResource LocOptionConv}">
+                            <Binding Path="." />
+                            <Binding Path="CurrentLanguage" Source="{x:Static svc:Loc.Instance}" />
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

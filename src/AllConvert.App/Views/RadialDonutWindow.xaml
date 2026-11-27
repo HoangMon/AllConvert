@@ -1,0 +1,26 @@
+<Window x:Class="AllConvert.App.Views.RadialDonutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:AllConvert.App.Controls"
+        Title="AllConvert Radial Wheel"
+        Width="384"
+        Height="384"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="False"
+        AllowDrop="True"
+        DragEnter="Window_DragEnter"
+        DragOver="Window_DragOver"
+        DragLeave="Window_DragLeave"
+        Drop="Window_Drop"
+        Deactivated="Window_Deactivated">
+
+    <Grid>
+        <ctrl:DonutWheelControl x:Name="DonutWheel"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+    </Grid>
+</Window>

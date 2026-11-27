@@ -1,0 +1,64 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
+
+    <!-- LIGHT MODE SEMANTIC TOKENS (ui-ux-pro-max #118 File Manager & Transfer, WCAG AA >= 4.5:1) -->
+    <SolidColorBrush x:Key="AppBgBrush" Color="#F8FAFC" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardBgBrush" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="SubtleBgBrush" Color="#F1F5FD" po:Freeze="True" />
+    <SolidColorBrush x:Key="HoverSurfaceBrush" Color="#EFF6FF" po:Freeze="True" />
+    <SolidColorBrush x:Key="PressedSurfaceBrush" Color="#DBEAFE" po:Freeze="True" />
+    <SolidColorBrush x:Key="SelectedItemBgBrush" Color="#EFF6FF" po:Freeze="True" />
+    <SolidColorBrush x:Key="SelectedItemBorderBrush" Color="#3B82F6" po:Freeze="True" />
+
+    <SolidColorBrush x:Key="BorderBrushLight" Color="#DCE6F7" po:Freeze="True" />
+    <SolidColorBrush x:Key="BorderBrushStrong" Color="#94A3B8" po:Freeze="True" />
+    <SolidColorBrush x:Key="DropZoneBorderBrush" Color="#60A5FA" po:Freeze="True" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#E2E8F0" po:Freeze="True" />
+
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#2563EB" po:Freeze="True" />
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#1D4ED8" po:Freeze="True" />
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#1E40AF" po:Freeze="True" />
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="#DBEAFE" po:Freeze="True" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#2563EB" po:Freeze="True" />
+
+    <!-- Text Contrast: Primary 17.4:1, Secondary 10.3:1, Muted 7.1:1 -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#475569" po:Freeze="True" />
+    <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF" po:Freeze="True" />
+
+    <!-- Chip Tokens -->
+    <SolidColorBrush x:Key="ChipBgBrush" Color="#EEF2FF" po:Freeze="True" />
+    <SolidColorBrush x:Key="ChipHoverBgBrush" Color="#E0E7FF" po:Freeze="True" />
+    <SolidColorBrush x:Key="ChipBorderBrush" Color="#A5B4FC" po:Freeze="True" />
+    <SolidColorBrush x:Key="ChipFgBrush" Color="#312E81" po:Freeze="True" />
+
+    <!-- Accent PDF Banner Tokens -->
+    <SolidColorBrush x:Key="AccentBannerBgBrush" Color="#FFF7ED" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentBannerBorderBrush" Color="#FB923C" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentBannerFgBrush" Color="#9A3412" po:Freeze="True" />
+
+    <!-- Semantic Status Tokens -->
+    <SolidColorBrush x:Key="SuccessBrush" Color="#047857" po:Freeze="True" />
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#ECFDF5" po:Freeze="True" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" po:Freeze="True" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#FEF2F2" po:Freeze="True" />
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#F87171" po:Freeze="True" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#B45309" po:Freeze="True" />
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFFBEB" po:Freeze="True" />
+
+    <!-- Radial Donut Wheel Tokens (Filee-inspired tactile neutral + Indigo hover pop) -->
+    <SolidColorBrush x:Key="DonutSliceBgBrush" Color="#F4F4F6" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceBorderBrush" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceHoverBgBrush" Color="#6E68EE" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceHoverBorderBrush" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceFgBrush" Color="#18181B" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceSubFgBrush" Color="#52525B" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceHoverFgBrush" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutSliceHoverSubFgBrush" Color="#E0E7FF" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutHubBgBrush" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="DonutHubBorderBrush" Color="#E4E4E7" po:Freeze="True" />
+
+</ResourceDictionary>

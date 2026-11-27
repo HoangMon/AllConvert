@@ -1,0 +1,940 @@
+<Window x:Class="AllConvert.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="clr-namespace:AllConvert.App.Services"
+        Title="{Binding [Settings_WindowTitle], Source={x:Static svc:Loc.Instance}}"
+        Icon="/Assets/AppIcon.ico"
+        Width="1200"
+        Height="760"
+        MinWidth="980"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+
+    <Window.InputBindings>
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveAllCommand}" />
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewPresetCommand}" />
+        <KeyBinding Key="D" Modifiers="Ctrl" Command="{Binding DuplicatePresetCommand}" />
+    </Window.InputBindings>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="0"
+                    SelectedIndex="{Binding SelectedTabIndex}"
+                    Background="Transparent"
+                    BorderThickness="0">
+
+            <!-- ================= TAB 1: RESPONSIVE 3-COLUMN PRESET STUDIO ================= -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource VectorIconStyle}"
+                              Data="{StaticResource Icon_Sliders}"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                              Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding [Tab_Presets], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+
+                <!-- Proportional Star-Sized Layout (wpf.csv #16: Avoid hardcoded sizes) -->
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.08*" MinWidth="270" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.95*" MinWidth="420" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.05*" MinWidth="260" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LEFT PANE: Preset List + Reorder/Import/Export -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Text="{Binding [Presets_Header], Source={x:Static svc:Loc.Instance}}"
+                                       FontSize="15.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,0,0,12" />
+
+                            <!-- Action Toolbar (8dp spacing + accessible keyboard alternatives for drag-reorder) -->
+                            <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+                                <Button Command="{Binding NewPresetCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        AutomationProperties.Name="{Binding [Btn_New], Source={x:Static svc:Loc.Instance}}"
+                                        Padding="10,6" Margin="0,0,6,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource VectorIconStyle}"
+                                              Data="{StaticResource Icon_Plus}"
+                                              Width="{StaticResource IconSm}" Height="{StaticResource IconSm}"
+                                              Stroke="{DynamicResource PrimaryBrush}"
+                                              Margin="0,0,5,0" />
+                                        <TextBlock Text="{Binding [Btn_New], Source={x:Static svc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Content="{Binding [Btn_Duplicate], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding DuplicatePresetCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,6" Margin="0,0,6,6" />
+
+                                <Button Content="{Binding [Btn_Delete], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding DeletePresetCommand}"
+                                        Style="{StaticResource DangerButtonStyle}"
+                                        Padding="10,6" Margin="0,0,6,6" />
+
+                                <Button ToolTip="{Binding [Tip_MoveUp], Source={x:Static svc:Loc.Instance}}"
+                                        AutomationProperties.Name="{Binding [Tip_MoveUp], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding MoveUpCommand}"
+                                        Style="{StaticResource IconActionButtonStyle}"
+                                        Margin="0,0,6,6">
+                                    <Path Style="{StaticResource VectorIconStyle}"
+                                          Data="{StaticResource Icon_ChevronUp}"
+                                          Stroke="{DynamicResource TextPrimaryBrush}" />
+                                </Button>
+
+                                <Button ToolTip="{Binding [Tip_MoveDown], Source={x:Static svc:Loc.Instance}}"
+                                        AutomationProperties.Name="{Binding [Tip_MoveDown], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding MoveDownCommand}"
+                                        Style="{StaticResource IconActionButtonStyle}"
+                                        Margin="0,0,0,6">
+                                    <Path Style="{StaticResource VectorIconStyle}"
+                                          Data="{StaticResource Icon_ChevronDown}"
+                                          Stroke="{DynamicResource TextPrimaryBrush}" />
+                                </Button>
+                            </WrapPanel>
+
+                            <!-- Virtualized Preset ListBox -->
+                            <ListBox Grid.Row="2"
+                                     x:Name="PresetsListBox"
+                                     Style="{StaticResource PresetListBoxStyle}"
+                                     ItemsSource="{Binding Presets}"
+                                     SelectedItem="{Binding SelectedPresetItem}"
+                                     AllowDrop="True"
+                                     PreviewMouseLeftButtonDown="PresetsListBox_PreviewMouseLeftButtonDown"
+                                     MouseMove="PresetsListBox_MouseMove"
+                                     Drop="PresetsListBox_Drop">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="8,6" Margin="0,2" CornerRadius="6"
+                                                ToolTip="{Binding ValidationTooltip}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="BorderThickness" Value="1" />
+                                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasValidationError}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal"
+                                                            Visibility="{Binding HasFolder, Converter={StaticResource BoolToVis}}"
+                                                            Margin="0,0,0,2">
+                                                    <Path Style="{StaticResource VectorIconStyle}"
+                                                          Data="{StaticResource Icon_Folder}"
+                                                          Width="12" Height="12"
+                                                          Stroke="{DynamicResource PrimaryBrush}"
+                                                          Margin="0,0,5,0" />
+                                                    <TextBlock Text="{Binding FolderPath}"
+                                                               FontSize="11" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontWeight="SemiBold" FontSize="13.5"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Summary}"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <WrapPanel Grid.Row="3" Margin="0,12,0,0">
+                                <Button Content="{Binding [Btn_ImportXml], Source={x:Static svc:Loc.Instance}}"
+                                        Click="ImportPresets_Click"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,6" Margin="0,0,8,0" />
+                                <Button Content="{Binding [Btn_ExportXml], Source={x:Static svc:Loc.Instance}}"
+                                        Click="ExportPresets_Click"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,6" Margin="0,0,8,0" />
+                                <Button Content="{Binding [Btn_Defaults], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding ResetAllToDefaultsCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,6" />
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- CENTER PANE: Output Format & Encoder Settings -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" IsEnabled="{Binding HasSelectedPreset}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [Output_Header], Source={x:Static svc:Loc.Instance}}"
+                                           FontSize="15.5" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,0,0,12" />
+
+                                <!-- Identity & Folder -->
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.2*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding [Lbl_PresetName], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                        <TextBox Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{Binding [Lbl_PresetName], Source={x:Static svc:Loc.Instance}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{Binding [Lbl_PresetFolder], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                        <ComboBox IsEditable="True"
+                                                  ItemsSource="{Binding KnownFolders}"
+                                                  Text="{Binding PresetFolder, UpdateSourceTrigger=PropertyChanged}"
+                                                  AutomationProperties.Name="{Binding [Lbl_PresetFolder], Source={x:Static svc:Loc.Instance}}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Output Type -->
+                                <StackPanel Margin="0,0,0,16">
+                                    <TextBlock Text="{Binding [Lbl_TargetFormat], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding OutputTypes}"
+                                              SelectedItem="{Binding SelectedOutputType}"
+                                              ItemTemplate="{StaticResource LocalizedOptionTemplate}"
+                                              AutomationProperties.Name="{Binding [Lbl_TargetFormat], Source={x:Static svc:Loc.Instance}}" />
+                                </StackPanel>
+
+                                <!-- AUDIO SETTINGS CARD -->
+                                <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12"
+                                        Visibility="{Binding ShowAudioCard, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <Path Style="{StaticResource VectorIconStyle}"
+                                                  Data="{StaticResource Icon_Audio}"
+                                                  Stroke="{DynamicResource PrimaryBrush}"
+                                                  Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding [Card_Audio], Source={x:Static svc:Loc.Instance}}"
+                                                       FontWeight="Bold" FontSize="14"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+
+                                        <CheckBox Content="{Binding [Chk_IncludeAudio], Source={x:Static svc:Loc.Instance}}"
+                                                  IsChecked="{Binding EnableAudio}"
+                                                  Visibility="{Binding ShowVideoAudioToggle, Converter={StaticResource BoolToVis}}"
+                                                  Margin="0,0,0,8" />
+
+                                        <StackPanel Visibility="{Binding ShowAudioOnlyControls, Converter={StaticResource BoolToVis}}">
+                                            <Grid Margin="0,0,0,12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding [Lbl_AudioEncodingMode], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                    <ComboBox ItemsSource="{Binding AudioEncodingModes}"
+                                                              SelectedItem="{Binding AudioEncodingMode}"
+                                                              ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="{Binding [Lbl_AudioChannels], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                    <ComboBox ItemsSource="{Binding AudioChannelModes}"
+                                                              SelectedItem="{Binding AudioChannels}"
+                                                              ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4">
+                                                    <TextBlock Text="{Binding [Lbl_SampleRate], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                    <ComboBox ItemsSource="{Binding SampleRateOptions}"
+                                                              SelectedItem="{Binding AudioSampleRate}"
+                                                              ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <StackPanel Visibility="{Binding ShowVbrQuality, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding [Lbl_AudioVbrQuality], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                    <TextBlock Text="{Binding AudioQuality, StringFormat={}{0}%}"
+                                                               Typography.NumeralAlignment="Tabular"
+                                                               DockPanel.Dock="Right" FontWeight="Bold" HorizontalAlignment="Right" />
+                                                </DockPanel>
+                                                <Slider Minimum="0" Maximum="100" Value="{Binding AudioQuality}" TickFrequency="5" IsSnapToTickEnabled="True" />
+                                            </StackPanel>
+
+                                            <StackPanel Visibility="{Binding ShowCbrBitrate, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                                                <TextBlock Text="{Binding [Lbl_AudioBitrate], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding BitrateOptions}" SelectedItem="{Binding AudioBitrateKbps}" />
+                                            </StackPanel>
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <DockPanel>
+                                                        <TextBlock Text="{Binding [Lbl_AudioTempo], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                        <TextBlock Text="{Binding AudioSpeedFactor, StringFormat={}{0:F2}x}"
+                                                                   Typography.NumeralAlignment="Tabular"
+                                                                   HorizontalAlignment="Right" FontWeight="SemiBold" />
+                                                    </DockPanel>
+                                                    <Slider Minimum="0.5" Maximum="2.0" SmallChange="0.05" LargeChange="0.25" Value="{Binding AudioSpeedFactor}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <DockPanel>
+                                                        <TextBlock Text="{Binding [Lbl_AudioPitch], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                        <TextBlock Text="{Binding AudioPitchSemitones, StringFormat={}{0:F1} st}"
+                                                                   Typography.NumeralAlignment="Tabular"
+                                                                   HorizontalAlignment="Right" FontWeight="SemiBold" />
+                                                    </DockPanel>
+                                                    <Slider Minimum="-12" Maximum="12" SmallChange="0.5" LargeChange="1" Value="{Binding AudioPitchSemitones}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="3"
+                                                        Content="{Binding [Btn_Reset], Source={x:Static svc:Loc.Instance}}"
+                                                        Command="{Binding ResetAudioEffectsCommand}"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        VerticalAlignment="Bottom" Margin="8,0,0,0" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- VIDEO SETTINGS CARD -->
+                                <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12"
+                                        Visibility="{Binding ShowVideoCard, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <Path Style="{StaticResource VectorIconStyle}"
+                                                  Data="{StaticResource Icon_Video}"
+                                                  Stroke="{DynamicResource PrimaryBrush}"
+                                                  Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding [Card_Video], Source={x:Static svc:Loc.Instance}}"
+                                                       FontWeight="Bold" FontSize="14"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+
+                                        <StackPanel Visibility="{Binding ShowStandardVideoControls, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding [Lbl_VideoQuality], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <TextBlock Text="{Binding VideoQuality, StringFormat={}{0}%}"
+                                                           Typography.NumeralAlignment="Tabular"
+                                                           HorizontalAlignment="Right" FontWeight="Bold" />
+                                            </DockPanel>
+                                            <Slider Minimum="10" Maximum="100" Value="{Binding VideoQuality}" Margin="0,0,0,12" />
+
+                                            <TextBlock Text="{Binding [Lbl_VideoSpeed], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                            <ComboBox ItemsSource="{Binding VideoSpeedOptions}"
+                                                      SelectedItem="{Binding VideoEncodingSpeed}"
+                                                      ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                        </StackPanel>
+
+                                        <StackPanel Visibility="{Binding ShowGifControls, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding [Lbl_GifFps], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <TextBlock Text="{Binding GifFps, StringFormat={}{0} fps}"
+                                                           Typography.NumeralAlignment="Tabular"
+                                                           HorizontalAlignment="Right" FontWeight="Bold" />
+                                            </DockPanel>
+                                            <Slider Minimum="5" Maximum="30" Value="{Binding GifFps}" />
+                                        </StackPanel>
+
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.2*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding [Lbl_VideoScale], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                    <WrapPanel HorizontalAlignment="Right">
+                                                        <Button Content="25%" Command="{Binding SetQuickVideoScaleCommand}" CommandParameter="25" Style="{StaticResource ChipButtonStyle}" />
+                                                        <Button Content="50%" Command="{Binding SetQuickVideoScaleCommand}" CommandParameter="50" Style="{StaticResource ChipButtonStyle}" />
+                                                        <Button Content="75%" Command="{Binding SetQuickVideoScaleCommand}" CommandParameter="75" Style="{StaticResource ChipButtonStyle}" />
+                                                        <Button Content="100%" Command="{Binding SetQuickVideoScaleCommand}" CommandParameter="100" Style="{StaticResource ChipButtonStyle}" />
+                                                    </WrapPanel>
+                                                </DockPanel>
+                                                <TextBox Text="{Binding VideoScale, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding [Lbl_Rotation], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding RotationOptions}"
+                                                          SelectedItem="{Binding VideoRotation}"
+                                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <CheckBox Content="{Binding [Chk_CustomFfmpeg], Source={x:Static svc:Loc.Instance}}"
+                                                  IsChecked="{Binding UseCustomFfmpegArgs}"
+                                                  Margin="0,6,0,6" />
+                                        <TextBox Text="{Binding CustomFfmpegArgs, UpdateSourceTrigger=PropertyChanged}"
+                                                 Visibility="{Binding UseCustomFfmpegArgs, Converter={StaticResource BoolToVis}}"
+                                                 FontFamily="Consolas" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- IMAGE SETTINGS CARD -->
+                                <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12"
+                                        Visibility="{Binding ShowImageCard, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <Path Style="{StaticResource VectorIconStyle}"
+                                                  Data="{StaticResource Icon_Image}"
+                                                  Stroke="{DynamicResource PrimaryBrush}"
+                                                  Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding [Card_Image], Source={x:Static svc:Loc.Instance}}"
+                                                       FontWeight="Bold" FontSize="14"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+
+                                        <DockPanel>
+                                            <TextBlock Text="{Binding [Lbl_ImageQuality], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                            <TextBlock Text="{Binding ImageQuality, StringFormat={}{0}%}"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       HorizontalAlignment="Right" FontWeight="Bold" />
+                                        </DockPanel>
+                                        <Slider Minimum="5" Maximum="100" Value="{Binding ImageQuality}" Margin="0,0,0,12" />
+
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.2*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding [Lbl_ImageScale], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                    <WrapPanel HorizontalAlignment="Right">
+                                                        <Button Content="25%" Command="{Binding SetQuickImageScaleCommand}" CommandParameter="25" Style="{StaticResource ChipButtonStyle}" />
+                                                        <Button Content="50%" Command="{Binding SetQuickImageScaleCommand}" CommandParameter="50" Style="{StaticResource ChipButtonStyle}" />
+                                                        <Button Content="75%" Command="{Binding SetQuickImageScaleCommand}" CommandParameter="75" Style="{StaticResource ChipButtonStyle}" />
+                                                        <Button Content="100%" Command="{Binding SetQuickImageScaleCommand}" CommandParameter="100" Style="{StaticResource ChipButtonStyle}" />
+                                                    </WrapPanel>
+                                                </DockPanel>
+                                                <TextBox Text="{Binding ImageScale, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding [Lbl_Rotation], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding RotationOptions}"
+                                                          SelectedItem="{Binding ImageRotation}"
+                                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Visibility="{Binding ShowIcoSizes, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                            <TextBlock Text="{Binding [Lbl_IcoSizes], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                            <WrapPanel>
+                                                <CheckBox Content="16x16" IsChecked="{Binding Ico16}" Margin="0,0,12,4" />
+                                                <CheckBox Content="32x32" IsChecked="{Binding Ico32}" Margin="0,0,12,4" />
+                                                <CheckBox Content="48x48" IsChecked="{Binding Ico48}" Margin="0,0,12,4" />
+                                                <CheckBox Content="64x64" IsChecked="{Binding Ico64}" Margin="0,0,12,4" />
+                                                <CheckBox Content="128x128" IsChecked="{Binding Ico128}" Margin="0,0,12,4" />
+                                                <CheckBox Content="256x256" IsChecked="{Binding Ico256}" Margin="0,0,12,4" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- PDF PAGE RESIZE & COMPRESSION CARD (Token-driven Light/Dark surface) -->
+                                <Border Background="{DynamicResource AccentBannerBgBrush}"
+                                        BorderBrush="{DynamicResource AccentBannerBorderBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12"
+                                        Visibility="{Binding ShowPdfCard, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <Path Style="{StaticResource VectorIconStyle}"
+                                                  Data="{StaticResource Icon_FilePdf}"
+                                                  Stroke="{DynamicResource AccentBannerFgBrush}"
+                                                  Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding [Card_Pdf], Source={x:Static svc:Loc.Instance}}"
+                                                       FontWeight="Bold" FontSize="14"
+                                                       Foreground="{DynamicResource AccentBannerFgBrush}" />
+                                        </StackPanel>
+
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.2*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="1*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding [Lbl_PdfSizeMode], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding PdfPageSizeModes}"
+                                                          SelectedItem="{Binding PdfPageSizeMode}"
+                                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding [Lbl_PdfOrientation], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding PdfOrientations}"
+                                                          SelectedItem="{Binding PdfOrientation}"
+                                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="{Binding [Lbl_PdfFitMode], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding PdfFitModes}"
+                                                          SelectedItem="{Binding PdfFitMode}"
+                                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Visibility="{Binding ShowPdfScalePercent, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding [Lbl_PdfScale], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <WrapPanel HorizontalAlignment="Right">
+                                                    <Button Content="25%" Command="{Binding SetQuickPdfScaleCommand}" CommandParameter="25" Style="{StaticResource ChipButtonStyle}" />
+                                                    <Button Content="50%" Command="{Binding SetQuickPdfScaleCommand}" CommandParameter="50" Style="{StaticResource ChipButtonStyle}" />
+                                                    <Button Content="75%" Command="{Binding SetQuickPdfScaleCommand}" CommandParameter="75" Style="{StaticResource ChipButtonStyle}" />
+                                                    <Button Content="100%" Command="{Binding SetQuickPdfScaleCommand}" CommandParameter="100" Style="{StaticResource ChipButtonStyle}" />
+                                                    <Button Content="150%" Command="{Binding SetQuickPdfScaleCommand}" CommandParameter="150" Style="{StaticResource ChipButtonStyle}" />
+                                                    <Button Content="200%" Command="{Binding SetQuickPdfScaleCommand}" CommandParameter="200" Style="{StaticResource ChipButtonStyle}" />
+                                                </WrapPanel>
+                                            </DockPanel>
+                                            <TextBox Text="{Binding PdfScalePercent, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+
+                                        <Grid Visibility="{Binding ShowPdfCustomDimensions, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding [Lbl_PdfCustomW], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <TextBox Text="{Binding PdfCustomWidthMm, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding [Lbl_PdfCustomH], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <TextBox Text="{Binding PdfCustomHeightMm, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding [Lbl_PdfMargin], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <TextBox Text="{Binding PdfMarginMm, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding [Lbl_PdfRotation], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding RotationOptions}"
+                                                          SelectedItem="{Binding PdfRotation}"
+                                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <CheckBox Content="{Binding [Chk_PdfCompress], Source={x:Static svc:Loc.Instance}}"
+                                                  IsChecked="{Binding PdfCompressImages}"
+                                                  Margin="0,0,0,8" />
+
+                                        <StackPanel Visibility="{Binding PdfCompressImages, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding [Lbl_PdfMaxImgDim], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                            <ComboBox ItemsSource="{Binding PdfMaxImageDimensionOptions}"
+                                                      SelectedItem="{Binding PdfMaxImageDimension}"
+                                                      ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- OUTPUT FILE PATH TEMPLATE -->
+                                <Border Style="{StaticResource SubCardBorderStyle}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                            <Path Style="{StaticResource VectorIconStyle}"
+                                                  Data="{StaticResource Icon_Folder}"
+                                                  Stroke="{DynamicResource PrimaryBrush}"
+                                                  Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding [Card_Template], Source={x:Static svc:Loc.Instance}}"
+                                                       FontWeight="Bold" FontSize="14"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+
+                                        <TextBox Text="{Binding OutputDestinationTemplate, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{Binding [Card_Template], Source={x:Static svc:Loc.Instance}}"
+                                                 FontFamily="Consolas" Margin="0,0,0,8" />
+
+                                        <WrapPanel Margin="0,0,0,6">
+                                            <Button Content="{Binding [Chip_InputDir], Source={x:Static svc:Loc.Instance}}" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(p)" Style="{StaticResource ChipButtonStyle}" />
+                                            <Button Content="{Binding [Chip_FileName], Source={x:Static svc:Loc.Instance}}" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(f)" Style="{StaticResource ChipButtonStyle}" />
+                                            <Button Content="{Binding [Chip_OutExt], Source={x:Static svc:Loc.Instance}}" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(o)" Style="{StaticResource ChipButtonStyle}" />
+                                            <Button Content="{Binding [Chip_InExt], Source={x:Static svc:Loc.Instance}}" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(i)" Style="{StaticResource ChipButtonStyle}" />
+                                            <Button Content="{Binding [Chip_ParentDir], Source={x:Static svc:Loc.Instance}}" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(d0)" Style="{StaticResource ChipButtonStyle}" />
+                                            <Button Content="(d:yyyy-MM-dd)" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(d:yyyy-MM-dd)" Style="{StaticResource ChipButtonStyle}" />
+                                            <Button Content="{Binding [Chip_Docs], Source={x:Static svc:Loc.Instance}}" Command="{Binding InsertTemplateTokenCommand}" CommandParameter="(p:d)" Style="{StaticResource ChipButtonStyle}" />
+                                        </WrapPanel>
+
+                                        <Border Background="{DynamicResource InputBgBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushLight}"
+                                                BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                            <TextBlock Text="{Binding TemplateLivePreview}"
+                                                       FontSize="12"
+                                                       FontFamily="Consolas"
+                                                       Foreground="{DynamicResource PrimaryBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- RIGHT PANE: Input Extensions & Post-Conversion Actions -->
+                    <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" IsEnabled="{Binding HasSelectedPreset}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Text="{Binding [Input_Header], Source={x:Static svc:Loc.Instance}}"
+                                       FontSize="15.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,0,0,12" />
+
+                            <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                                <Button Content="{Binding [Btn_Recommended], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding SelectDefaultExtensionsCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,5" Margin="0,0,8,0" />
+                                <Button Content="{Binding [Btn_UncheckAll], Source={x:Static svc:Loc.Instance}}"
+                                        Command="{Binding ClearAllExtensionsCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,5" />
+                            </WrapPanel>
+
+                            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding ExtensionGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander IsExpanded="True"
+                                                      Foreground="{DynamicResource TextPrimaryBrush}"
+                                                      Margin="0,0,0,8">
+                                                <Expander.Header>
+                                                    <CheckBox Content="{Binding LocalizedCategoryName, Mode=OneWay}"
+                                                              IsThreeState="True"
+                                                              IsChecked="{Binding IsAllSelected}"
+                                                              FontWeight="Bold" />
+                                                </Expander.Header>
+                                                <ItemsControl ItemsSource="{Binding Items}" Margin="16,4,0,0">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <CheckBox Content="{Binding DisplayLabel}"
+                                                                      IsChecked="{Binding IsSelected}"
+                                                                      Width="74"
+                                                                      Margin="0,3,4,3" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                                <TextBlock Text="{Binding [Lbl_PostAction], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding PostActionOptions}"
+                                          SelectedItem="{Binding InputPostConversionAction}"
+                                          ItemTemplate="{StaticResource LocalizedOptionTemplate}"
+                                          Margin="0,0,0,10" />
+
+                                <CheckBox Content="{Binding [Chk_CopyClipboard], Source={x:Static svc:Loc.Instance}}"
+                                          IsChecked="{Binding CopyOutputToClipboard}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= TAB 2: SYSTEM, EXPLORER MENU & FFMPEG ================= -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource VectorIconStyle}"
+                              Data="{StaticResource Icon_Cpu}"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                              Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding [Tab_System], Source={x:Static svc:Loc.Instance}}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel MaxWidth="880" HorizontalAlignment="Left">
+
+                        <!-- Appearance, Performance & Behavior -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Path Style="{StaticResource VectorIconStyle}"
+                                          Data="{StaticResource Icon_Sliders}"
+                                          Stroke="{DynamicResource PrimaryBrush}"
+                                          Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding [Sys_BehaviorTitle], Source={x:Static svc:Loc.Instance}}"
+                                               FontSize="15.5" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </StackPanel>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="1*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding [Lbl_Language], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                        <ComboBox ItemsSource="{Binding LanguageOptions}"
+                                                  SelectedItem="{Binding Language}"
+                                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{Binding [Lbl_HwAccel], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                        <ComboBox ItemsSource="{Binding HardwareAccelOptions}"
+                                                  SelectedItem="{Binding HardwareAcceleration}"
+                                                  ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="4">
+                                        <DockPanel>
+                                            <TextBlock Text="{Binding [Lbl_MaxJobs], Source={x:Static svc:Loc.Instance}}" Style="{StaticResource SectionLabelStyle}" />
+                                            <TextBlock Text="{Binding MaxSimultaneousConversions}"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       HorizontalAlignment="Right" FontWeight="Bold" />
+                                        </DockPanel>
+                                        <Slider Minimum="1" Maximum="16" Value="{Binding MaxSimultaneousConversions}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <CheckBox Content="{Binding [Chk_CtrlDragWheel], Source={x:Static svc:Loc.Instance}}"
+                                              IsChecked="{Binding EnableCtrlDragWheel}"
+                                              FontWeight="SemiBold"
+                                              VerticalAlignment="Center" Margin="0,4,20,6" />
+                                    <CheckBox Content="{Binding [Lbl_DarkMode], Source={x:Static svc:Loc.Instance}}"
+                                              IsChecked="{Binding IsDarkMode}"
+                                              FontWeight="SemiBold"
+                                              VerticalAlignment="Center" Margin="0,4,20,6" />
+                                    <CheckBox Content="{Binding [Chk_AutoCloseExplorer], Source={x:Static svc:Loc.Instance}}"
+                                              IsChecked="{Binding AutoCloseWhenAllSucceeded}"
+                                              VerticalAlignment="Center" Margin="0,4,20,6" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,20,6">
+                                        <TextBlock Text="{Binding [Lbl_AutoCloseDelay], Source={x:Static svc:Loc.Instance}}"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Width="56" Text="{Binding AutoCloseDelaySeconds}" />
+                                    </StackPanel>
+                                    <CheckBox Content="{Binding [Chk_AlwaysCopyClipboard], Source={x:Static svc:Loc.Instance}}"
+                                              IsChecked="{Binding CopyFilesToClipboardAfterConversion}"
+                                              VerticalAlignment="Center" Margin="0,4,0,6" />
+                                </WrapPanel>
+
+                                <!-- Start with Windows sub-card (HKCU Run, zero Admin) -->
+                                <Border Style="{StaticResource SubCardBorderStyle}" Padding="12,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0">
+                                            <CheckBox Content="{Binding [Chk_StartWithWindows], Source={x:Static svc:Loc.Instance}}"
+                                                      IsChecked="{Binding StartWithWindows}"
+                                                      FontWeight="SemiBold"
+                                                      Margin="0,0,0,6" />
+                                            <CheckBox Content="{Binding [Chk_StartMinimizedToTray], Source={x:Static svc:Loc.Instance}}"
+                                                      IsChecked="{Binding StartMinimizedToTray}"
+                                                      IsEnabled="{Binding StartWithWindows}"
+                                                      Margin="22,0,0,0" />
+                                        </StackPanel>
+
+                                        <Border Grid.Column="1"
+                                                Background="{DynamicResource CardBgBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushLight}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="10,5"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StartupStatusMessage}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Explorer Context Menu Integration -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Path Style="{StaticResource VectorIconStyle}"
+                                          Data="{StaticResource Icon_Layers}"
+                                          Stroke="{DynamicResource PrimaryBrush}"
+                                          Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding [Sys_ExplorerTitle], Source={x:Static svc:Loc.Instance}}"
+                                               FontSize="15.5" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding [Sys_ExplorerDesc], Source={x:Static svc:Loc.Instance}}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           LineHeight="20"
+                                           TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                                <Border Style="{StaticResource SubCardBorderStyle}" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding ExplorerStatusMessage}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
+                                </Border>
+
+                                <WrapPanel>
+                                    <Button Command="{Binding RegisterExplorerMenuCommand}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Margin="0,0,10,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Style="{StaticResource VectorIconStyle}"
+                                                  Data="{StaticResource Icon_CheckCircle}"
+                                                  Stroke="{DynamicResource SuccessBrush}"
+                                                  Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding [Btn_RegisterMenu], Source={x:Static svc:Loc.Instance}}" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Content="{Binding [Btn_UnregisterMenu], Source={x:Static svc:Loc.Instance}}"
+                                            Command="{Binding UnregisterExplorerMenuCommand}"
+                                            Style="{StaticResource DangerButtonStyle}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- FFmpeg Middleware Manager -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Path Style="{StaticResource VectorIconStyle}"
+                                          Data="{StaticResource Icon_Cpu}"
+                                          Stroke="{DynamicResource PrimaryBrush}"
+                                          Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding [Sys_FfmpegTitle], Source={x:Static svc:Loc.Instance}}"
+                                               FontSize="15.5" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding [Sys_FfmpegDesc], Source={x:Static svc:Loc.Instance}}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           LineHeight="20"
+                                           TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                                <Border Style="{StaticResource SubCardBorderStyle}" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding FfmpegStatusMessage}"
+                                               FontFamily="Consolas" FontSize="12"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </Border>
+
+                                <ProgressBar Visibility="{Binding IsDownloadingFfmpeg, Converter={StaticResource BoolToVis}}"
+                                             Value="{Binding FfmpegDownloadProgress}"
+                                             Minimum="0" Maximum="1" Height="8"
+                                             Background="{DynamicResource ProgressTrackBrush}"
+                                             Foreground="{DynamicResource PrimaryBrush}"
+                                             BorderThickness="0"
+                                             Margin="0,0,0,12" />
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0"
+                                             Text="{Binding CustomFfmpegPath, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{Binding [Btn_BrowseFfmpeg], Source={x:Static svc:Loc.Instance}}"
+                                             Margin="0,0,8,0" />
+                                    <Button Grid.Column="1"
+                                            Content="{Binding [Btn_BrowseFfmpeg], Source={x:Static svc:Loc.Instance}}"
+                                            Click="BrowseFfmpeg_Click"
+                                            Style="{StaticResource SecondaryButtonStyle}" />
+                                </Grid>
+
+                                <Button Command="{Binding DownloadFfmpegCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        HorizontalAlignment="Left">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource VectorIconStyle}"
+                                              Data="{StaticResource Icon_Download}"
+                                              Stroke="{DynamicResource PrimaryBrush}"
+                                              Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding [Btn_DownloadFfmpeg], Source={x:Static svc:Loc.Instance}}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Bottom Save Bar (Save Settings is the Single Primary CTA of SettingsWindow) -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="16,10" Margin="0,16,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="{Binding StatusBannerMessage}"
+                           VerticalAlignment="Center"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource SuccessBrush}" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="{Binding [Btn_Close], Source={x:Static svc:Loc.Instance}}"
+                            IsCancel="True"
+                            Click="Close_Click"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,8,0" />
+                    <Button Content="{Binding [Btn_SaveSettings], Source={x:Static svc:Loc.Instance}}"
+                            Command="{Binding SaveAllCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
